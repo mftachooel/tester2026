@@ -333,6 +333,23 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+        
+        .preview-img {
+            max-width: 100%;
+            max-height: 200px;
+            margin: 15px 0;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .error-message {
+            color: #ff4757;
+            background-color: #ffeaea;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -366,6 +383,8 @@
                             <span>Format: JPG, PNG, GIF (Maks. 5MB)</span>
                             <input type="file" id="fileInput" accept="image/*">
                         </div>
+                        <img id="imagePreview" class="preview-img" alt="Preview">
+                        <div id="errorMessage" class="error-message"></div>
                     </div>
                     
                     <div class="form-group">
@@ -441,10 +460,11 @@
     </footer>
 
     <script>
-        // Simulasi data storage (di aplikasi nyata ini akan di database)
+        // Simulasi data storage
         let photos = JSON.parse(localStorage.getItem('livePhotos')) || [];
-        let currentUser = 'kom1'; // Default user adalah Kom1
+        let currentUser = 'kom1';
         let newPhotosAvailable = false;
+        let selectedFile = null;
         
         // Elemen DOM
         const uploadArea = document.getElementById('uploadArea');
@@ -462,6 +482,8 @@
         const newPhotosBadge = document.getElementById('newPhotosBadge');
         const photoTitle = document.getElementById('photoTitle');
         const photoDescription = document.getElementById('photoDescription');
+        const imagePreview = document.getElementById('imagePreview');
+        const errorMessage = document.getElementById('errorMessage');
         
         // Inisialisasi
         function init() {
@@ -498,7 +520,6 @@
                 }
             });
             
-            // Simulasi notifikasi baru jika ada foto baru
             checkForNewPhotos();
         }
         
@@ -507,17 +528,20 @@
             const userName = currentUser === 'kom1' ? 'Kom1' : 'Kom2';
             currentUserElement.textContent = userName;
             
-            // Ubah tombol berdasarkan user
             if (currentUser === 'kom1') {
                 switchUserBtn.innerHTML = '<i class="fas fa-user-friends"></i> Switch ke Kom2';
                 uploadBtn.disabled = true;
                 uploadBtn.style.opacity = '0.6';
                 uploadBtn.style.cursor = 'not-allowed';
+                uploadArea.style.cursor = 'not-allowed';
+                fileInput.disabled = true;
             } else {
                 switchUserBtn.innerHTML = '<i class="fas fa-user-friends"></i> Switch ke Kom1';
                 uploadBtn.disabled = false;
                 uploadBtn.style.opacity = '1';
                 uploadBtn.style.cursor = 'pointer';
+                uploadArea.style.cursor = 'pointer';
+                fileInput.disabled = false;
             }
         }
         
@@ -526,7 +550,6 @@
             currentUser = currentUser === 'kom1' ? 'kom2' : 'kom1';
             updateUserDisplay();
             
-            // Jika pindah ke Kom1, cek foto baru
             if (currentUser === 'kom1') {
                 checkForNewPhotos();
             }
@@ -534,14 +557,61 @@
         
         // Handle pemilihan file
         function handleFileSelect() {
-            if (fileInput.files.length > 0) {
-                const fileName = fileInput.files[0].name;
+            errorMessage.style.display = 'none';
+            
+            if (!fileInput.files.length) {
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            selectedFile = file;
+            
+            // Validasi ukuran file (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                showError('Ukuran file terlalu besar! Maksimal 5MB');
+                return;
+            }
+            
+            // Validasi tipe file
+            const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+            if (!validTypes.includes(file.type)) {
+                showError('Format file tidak didukung! Gunakan JPG, PNG, atau GIF');
+                return;
+            }
+            
+            // Tampilkan preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                imagePreview.style.display = 'block';
+                
                 uploadArea.innerHTML = `
                     <i class="fas fa-check-circle" style="color:#00b09b"></i>
-                    <p>${fileName}</p>
-                    <span>File siap diupload</span>
+                    <p>${file.name}</p>
+                    <span>File siap diupload (${formatBytes(file.size)})</span>
                 `;
-            }
+                
+                // Auto-generate judul jika kosong
+                if (!photoTitle.value) {
+                    const fileNameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+                    photoTitle.value = fileNameWithoutExt;
+                }
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        // Format ukuran bytes
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
         }
         
         // Upload foto
@@ -551,22 +621,23 @@
                 return;
             }
             
-            if (!fileInput.files.length) {
-                showNotification('Pilih foto terlebih dahulu', 'error');
+            if (!selectedFile) {
+                showError('Pilih foto terlebih dahulu');
                 return;
             }
             
-            const title = photoTitle.value || 'Foto tanpa judul';
-            const description = photoDescription.value || 'Tidak ada deskripsi';
+            const title = photoTitle.value.trim() || 'Foto tanpa judul';
+            const description = photoDescription.value.trim() || 'Tidak ada deskripsi';
             
-            // Simulasi proses upload
+            // Tampilkan loading
             loading.style.display = 'flex';
+            uploadBtn.disabled = true;
             
-            // Baca file sebagai URL data
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                // Simulasi delay upload
-                setTimeout(() => {
+            // Simulasi proses upload dengan delay
+            setTimeout(() => {
+                // Baca file sebagai URL data
+                const reader = new FileReader();
+                reader.onload = function(e) {
                     const newPhoto = {
                         id: Date.now(),
                         title: title,
@@ -574,7 +645,7 @@
                         imageUrl: e.target.result,
                         user: 'Kom2',
                         timestamp: new Date().toLocaleString('id-ID'),
-                        isNew: true // Tandai sebagai baru
+                        isNew: true
                     };
                     
                     // Tambahkan foto ke array
@@ -584,29 +655,50 @@
                     localStorage.setItem('livePhotos', JSON.stringify(photos));
                     
                     // Reset form
-                    fileInput.value = '';
-                    photoTitle.value = '';
-                    photoDescription.value = '';
-                    uploadArea.innerHTML = `
-                        <i class="fas fa-images"></i>
-                        <p>Klik atau seret foto ke sini</p>
-                        <span>Format: JPG, PNG, GIF (Maks. 5MB)</span>
-                    `;
+                    resetUploadForm();
                     
+                    // Sembunyikan loading
                     loading.style.display = 'none';
+                    uploadBtn.disabled = false;
                     
                     // Tampilkan notifikasi
-                    showNotification('Foto berhasil diupload! Kom1 akan melihatnya setelah reload');
+                    showNotification(`"${title}" berhasil diupload! Kom1 akan melihatnya setelah reload`);
                     
                     // Tandai ada foto baru untuk Kom1
                     newPhotosAvailable = true;
-                    
-                    // Update badge
                     updateNewPhotosBadge();
-                }, 1000);
-            };
+                };
+                
+                reader.readAsDataURL(selectedFile);
+            }, 1500);
+        }
+        
+        // Reset form upload
+        function resetUploadForm() {
+            fileInput.value = '';
+            selectedFile = null;
+            photoTitle.value = '';
+            photoDescription.value = '';
+            imagePreview.style.display = 'none';
+            errorMessage.style.display = 'none';
             
-            reader.readAsDataURL(fileInput.files[0]);
+            uploadArea.innerHTML = `
+                <i class="fas fa-images"></i>
+                <p>Klik atau seret foto ke sini</p>
+                <span>Format: JPG, PNG, GIF (Maks. 5MB)</span>
+            `;
+        }
+        
+        // Tampilkan error
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            
+            uploadArea.innerHTML = `
+                <i class="fas fa-exclamation-triangle" style="color:#ff4757"></i>
+                <p>Gagal memuat file</p>
+                <span>${message}</span>
+            `;
         }
         
         // Muat galeri
@@ -615,6 +707,7 @@
             gallery.style.display = 'none';
             emptyGallery.style.display = 'none';
             loading.style.display = 'flex';
+            refreshBtn.disabled = true;
             
             // Simulasi loading dari server
             setTimeout(() => {
@@ -629,6 +722,7 @@
                 
                 // Sembunyikan loading
                 loading.style.display = 'none';
+                refreshBtn.disabled = false;
                 
                 // Update badge
                 newPhotosAvailable = false;
@@ -660,7 +754,7 @@
                 const photoElement = document.createElement('div');
                 photoElement.className = 'gallery-item';
                 photoElement.innerHTML = `
-                    <img src="${photo.imageUrl}" alt="${photo.title}">
+                    <img src="${photo.imageUrl}" alt="${photo.title}" onerror="this.src='https://via.placeholder.com/250x200?text=Error+Loading'">
                     <div class="gallery-item-info">
                         <h4>${photo.title} ${photo.isNew ? '<span class="new-badge">Baru</span>' : ''}</h4>
                         <p>${photo.description}</p>
@@ -700,7 +794,6 @@
         function showNotification(message, type = 'success') {
             notificationText.textContent = message;
             
-            // Atur warna berdasarkan tipe
             if (type === 'error') {
                 notification.style.backgroundColor = '#ff4757';
             } else if (type === 'info') {
@@ -711,7 +804,6 @@
             
             notification.style.display = 'block';
             
-            // Sembunyikan setelah 5 detik
             setTimeout(() => {
                 notification.style.display = 'none';
             }, 5000);
@@ -720,12 +812,13 @@
         // Inisialisasi aplikasi
         window.addEventListener('DOMContentLoaded', init);
         
-        // Simulasi reload otomatis setiap 30 detik (opsional)
-        // setInterval(() => {
-        //     if (currentUser === 'kom1') {
-        //         loadGallery();
-        //     }
-        // }, 30000);
+        // Simulasi auto-reload setiap 10 detik untuk Kom1
+        setInterval(() => {
+            if (currentUser === 'kom1' && newPhotosAvailable) {
+                // Hanya reload jika ada foto baru
+                loadGallery();
+            }
+        }, 10000);
     </script>
 </body>
 </html>
