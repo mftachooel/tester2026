@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Foto Sharing - Kom1 & Kom2</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 25px 0;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo i {
+            font-size: 2.5rem;
+        }
+        
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .user-info {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .user-info i {
+            font-size: 1.2rem;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .card-header h2 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-body {
+            padding: 25px;
+        }
+        
+        .upload-section {
+            margin-bottom: 30px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #6a11cb;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background-color: #f9f7ff;
+        }
+        
+        .upload-area:hover {
+            background-color: #f0ebff;
+            border-color: #2575fc;
+        }
+        
+        .upload-area i {
+            font-size: 3rem;
+            color: #6a11cb;
+            margin-bottom: 15px;
+        }
+        
+        .upload-area p {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .upload-area span {
+            font-size: 0.9rem;
+            color: #888;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 0 3px rgba(106, 17, 203, 0.1);
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(106, 17, 203, 0.3);
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn-refresh {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+        }
+        
+        .gallery-container {
+            min-height: 400px;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .gallery-item {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .gallery-item:hover {
+            transform: scale(1.03);
+        }
+        
+        .gallery-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .gallery-item-info {
+            padding: 15px;
+            background-color: white;
+        }
+        
+        .gallery-item-info h4 {
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+        
+        .gallery-item-info p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .gallery-item-info .time {
+            color: #888;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+        
+        .empty-gallery {
+            text-align: center;
+            padding: 40px 20px;
+            color: #888;
+        }
+        
+        .empty-gallery i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #ddd;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            border-top: 1px solid #eaeaea;
+            margin-top: 40px;
+        }
+        
+        .new-badge {
+            background-color: #ff4757;
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            padding: 30px;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #6a11cb;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-camera-retro"></i>
+                    <h1>Live Foto Sharing</h1>
+                </div>
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span id="currentUser">Kom1</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="main-content">
+            <!-- Upload Section (Kom2) -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-cloud-upload-alt"></i> Upload Foto Baru (Kom2)</h2>
+                </div>
+                <div class="card-body">
+                    <div class="upload-section">
+                        <div class="upload-area" id="uploadArea">
+                            <i class="fas fa-images"></i>
+                            <p>Klik atau seret foto ke sini</p>
+                            <span>Format: JPG, PNG, GIF (Maks. 5MB)</span>
+                            <input type="file" id="fileInput" accept="image/*">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="photoTitle"><i class="fas fa-heading"></i> Judul Foto</label>
+                        <input type="text" id="photoTitle" placeholder="Masukkan judul foto...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="photoDescription"><i class="fas fa-align-left"></i> Deskripsi</label>
+                        <textarea id="photoDescription" rows="3" placeholder="Masukkan deskripsi foto..."></textarea>
+                    </div>
+                    
+                    <button class="btn" id="uploadBtn">
+                        <i class="fas fa-upload"></i> Upload Foto
+                    </button>
+                    
+                    <div class="controls">
+                        <button class="btn btn-refresh" id="switchUserBtn">
+                            <i class="fas fa-user-friends"></i> Switch ke Kom1
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gallery Section (Kom1) -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>
+                        <i class="fas fa-images"></i> Galeri Foto 
+                        <span id="newPhotosBadge" class="new-badge" style="display: none;">Baru!</span>
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="controls">
+                        <button class="btn btn-refresh" id="refreshBtn">
+                            <i class="fas fa-sync-alt"></i> Reload Galeri
+                        </button>
+                        
+                        <div>
+                            <span id="photoCount">0 foto</span>
+                        </div>
+                    </div>
+                    
+                    <div class="gallery-container">
+                        <div id="gallery" class="gallery">
+                            <!-- Foto akan ditampilkan di sini -->
+                        </div>
+                        
+                        <div id="emptyGallery" class="empty-gallery">
+                            <i class="far fa-images"></i>
+                            <h3>Belum ada foto</h3>
+                            <p>Kom2 belum mengupload foto apapun.</p>
+                        </div>
+                        
+                        <div id="loading" class="loading" style="display: none;">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification">
+        <i class="fas fa-check-circle"></i> <span id="notificationText">Foto berhasil diupload!</span>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>&copy; 2023 Live Foto Sharing - Dibuat untuk Kom1 dan Kom2</p>
+            <p><i class="fas fa-info-circle"></i> Kom2 dapat mengupload foto, Kom1 dapat melihatnya setelah reload</p>
+        </div>
+    </footer>
+
+    <script>
+        // Simulasi data storage (di aplikasi nyata ini akan di database)
+        let photos = JSON.parse(localStorage.getItem('livePhotos')) || [];
+        let currentUser = 'kom1'; // Default user adalah Kom1
+        let newPhotosAvailable = false;
+        
+        // Elemen DOM
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const switchUserBtn = document.getElementById('switchUserBtn');
+        const gallery = document.getElementById('gallery');
+        const emptyGallery = document.getElementById('emptyGallery');
+        const loading = document.getElementById('loading');
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notificationText');
+        const currentUserElement = document.getElementById('currentUser');
+        const photoCount = document.getElementById('photoCount');
+        const newPhotosBadge = document.getElementById('newPhotosBadge');
+        const photoTitle = document.getElementById('photoTitle');
+        const photoDescription = document.getElementById('photoDescription');
+        
+        // Inisialisasi
+        function init() {
+            updateUserDisplay();
+            loadGallery();
+            
+            // Event Listeners
+            uploadArea.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileSelect);
+            uploadBtn.addEventListener('click', uploadPhoto);
+            refreshBtn.addEventListener('click', loadGallery);
+            switchUserBtn.addEventListener('click', switchUser);
+            
+            // Drag and drop untuk upload
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#2575fc';
+                uploadArea.style.backgroundColor = '#f0ebff';
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.borderColor = '#6a11cb';
+                uploadArea.style.backgroundColor = '#f9f7ff';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#6a11cb';
+                uploadArea.style.backgroundColor = '#f9f7ff';
+                
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileSelect();
+                }
+            });
+            
+            // Simulasi notifikasi baru jika ada foto baru
+            checkForNewPhotos();
+        }
+        
+        // Tampilkan user yang aktif
+        function updateUserDisplay() {
+            const userName = currentUser === 'kom1' ? 'Kom1' : 'Kom2';
+            currentUserElement.textContent = userName;
+            
+            // Ubah tombol berdasarkan user
+            if (currentUser === 'kom1') {
+                switchUserBtn.innerHTML = '<i class="fas fa-user-friends"></i> Switch ke Kom2';
+                uploadBtn.disabled = true;
+                uploadBtn.style.opacity = '0.6';
+                uploadBtn.style.cursor = 'not-allowed';
+            } else {
+                switchUserBtn.innerHTML = '<i class="fas fa-user-friends"></i> Switch ke Kom1';
+                uploadBtn.disabled = false;
+                uploadBtn.style.opacity = '1';
+                uploadBtn.style.cursor = 'pointer';
+            }
+        }
+        
+        // Ganti user
+        function switchUser() {
+            currentUser = currentUser === 'kom1' ? 'kom2' : 'kom1';
+            updateUserDisplay();
+            
+            // Jika pindah ke Kom1, cek foto baru
+            if (currentUser === 'kom1') {
+                checkForNewPhotos();
+            }
+        }
+        
+        // Handle pemilihan file
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                const fileName = fileInput.files[0].name;
+                uploadArea.innerHTML = `
+                    <i class="fas fa-check-circle" style="color:#00b09b"></i>
+                    <p>${fileName}</p>
+                    <span>File siap diupload</span>
+                `;
+            }
+        }
+        
+        // Upload foto
+        function uploadPhoto() {
+            if (currentUser !== 'kom2') {
+                showNotification('Hanya Kom2 yang dapat mengupload foto', 'error');
+                return;
+            }
+            
+            if (!fileInput.files.length) {
+                showNotification('Pilih foto terlebih dahulu', 'error');
+                return;
+            }
+            
+            const title = photoTitle.value || 'Foto tanpa judul';
+            const description = photoDescription.value || 'Tidak ada deskripsi';
+            
+            // Simulasi proses upload
+            loading.style.display = 'flex';
+            
+            // Baca file sebagai URL data
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Simulasi delay upload
+                setTimeout(() => {
+                    const newPhoto = {
+                        id: Date.now(),
+                        title: title,
+                        description: description,
+                        imageUrl: e.target.result,
+                        user: 'Kom2',
+                        timestamp: new Date().toLocaleString('id-ID'),
+                        isNew: true // Tandai sebagai baru
+                    };
+                    
+                    // Tambahkan foto ke array
+                    photos.unshift(newPhoto);
+                    
+                    // Simpan ke localStorage
+                    localStorage.setItem('livePhotos', JSON.stringify(photos));
+                    
+                    // Reset form
+                    fileInput.value = '';
+                    photoTitle.value = '';
+                    photoDescription.value = '';
+                    uploadArea.innerHTML = `
+                        <i class="fas fa-images"></i>
+                        <p>Klik atau seret foto ke sini</p>
+                        <span>Format: JPG, PNG, GIF (Maks. 5MB)</span>
+                    `;
+                    
+                    loading.style.display = 'none';
+                    
+                    // Tampilkan notifikasi
+                    showNotification('Foto berhasil diupload! Kom1 akan melihatnya setelah reload');
+                    
+                    // Tandai ada foto baru untuk Kom1
+                    newPhotosAvailable = true;
+                    
+                    // Update badge
+                    updateNewPhotosBadge();
+                }, 1000);
+            };
+            
+            reader.readAsDataURL(fileInput.files[0]);
+        }
+        
+        // Muat galeri
+        function loadGallery() {
+            // Tampilkan loading
+            gallery.style.display = 'none';
+            emptyGallery.style.display = 'none';
+            loading.style.display = 'flex';
+            
+            // Simulasi loading dari server
+            setTimeout(() => {
+                // Reset status foto baru
+                photos = photos.map(photo => {
+                    return {...photo, isNew: false};
+                });
+                localStorage.setItem('livePhotos', JSON.stringify(photos));
+                
+                // Update tampilan
+                renderGallery();
+                
+                // Sembunyikan loading
+                loading.style.display = 'none';
+                
+                // Update badge
+                newPhotosAvailable = false;
+                updateNewPhotosBadge();
+                
+                // Tampilkan notifikasi jika ada foto baru
+                const newPhotosCount = photos.filter(p => p.isNew).length;
+                if (newPhotosCount > 0) {
+                    showNotification(`${newPhotosCount} foto baru tersedia!`);
+                }
+            }, 800);
+        }
+        
+        // Render galeri
+        function renderGallery() {
+            gallery.innerHTML = '';
+            
+            if (photos.length === 0) {
+                emptyGallery.style.display = 'block';
+                gallery.style.display = 'none';
+                photoCount.textContent = '0 foto';
+                return;
+            }
+            
+            emptyGallery.style.display = 'none';
+            gallery.style.display = 'grid';
+            
+            photos.forEach(photo => {
+                const photoElement = document.createElement('div');
+                photoElement.className = 'gallery-item';
+                photoElement.innerHTML = `
+                    <img src="${photo.imageUrl}" alt="${photo.title}">
+                    <div class="gallery-item-info">
+                        <h4>${photo.title} ${photo.isNew ? '<span class="new-badge">Baru</span>' : ''}</h4>
+                        <p>${photo.description}</p>
+                        <div class="time">
+                            <i class="far fa-user"></i> ${photo.user} | 
+                            <i class="far fa-clock"></i> ${photo.timestamp}
+                        </div>
+                    </div>
+                `;
+                gallery.appendChild(photoElement);
+            });
+            
+            // Update jumlah foto
+            photoCount.textContent = `${photos.length} foto`;
+        }
+        
+        // Cek foto baru
+        function checkForNewPhotos() {
+            const hasNewPhotos = photos.some(photo => photo.isNew);
+            if (hasNewPhotos) {
+                newPhotosAvailable = true;
+                updateNewPhotosBadge();
+                showNotification('Ada foto baru! Klik reload untuk melihat', 'info');
+            }
+        }
+        
+        // Update badge foto baru
+        function updateNewPhotosBadge() {
+            if (newPhotosAvailable && currentUser === 'kom1') {
+                newPhotosBadge.style.display = 'inline-block';
+            } else {
+                newPhotosBadge.style.display = 'none';
+            }
+        }
+        
+        // Tampilkan notifikasi
+        function showNotification(message, type = 'success') {
+            notificationText.textContent = message;
+            
+            // Atur warna berdasarkan tipe
+            if (type === 'error') {
+                notification.style.backgroundColor = '#ff4757';
+            } else if (type === 'info') {
+                notification.style.backgroundColor = '#2ed573';
+            } else {
+                notification.style.backgroundColor = '#4CAF50';
+            }
+            
+            notification.style.display = 'block';
+            
+            // Sembunyikan setelah 5 detik
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+        
+        // Inisialisasi aplikasi
+        window.addEventListener('DOMContentLoaded', init);
+        
+        // Simulasi reload otomatis setiap 30 detik (opsional)
+        // setInterval(() => {
+        //     if (currentUser === 'kom1') {
+        //         loadGallery();
+        //     }
+        // }, 30000);
+    </script>
+</body>
+</html>
